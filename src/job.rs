@@ -25,7 +25,13 @@ impl<Ctx> RawDynJob<Ctx> {
         F: JobErased<Ctx> + Send,
     {
         let job = NonNull::from(job.get()).as_ptr().cast::<F>();
-        Self { job: job as _ }
+        let job = unsafe {
+            core::mem::transmute::<
+                *mut (dyn JobErased<Ctx> + Send + '_),
+                *mut (dyn JobErased<Ctx> + Send + 'static),
+            >(job)
+        };
+        Self { job }
     }
 
     pub(super) fn run_job(
